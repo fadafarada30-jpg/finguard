@@ -20,7 +20,9 @@
             <div class="card stat"><div class="label">Pemasukan (disetujui)</div><div class="value">Rp {{ number_format($income, 0, ',', '.') }}</div></div>
             <div class="card stat"><div class="label">Pengeluaran (disetujui)</div><div class="value">Rp {{ number_format($expense, 0, ',', '.') }}</div></div>
             <div class="card stat"><div class="label">Saldo</div><div class="value">Rp {{ number_format($income - $expense, 0, ',', '.') }}</div></div>
-            <div class="card stat"><div class="label">Menunggu persetujuan</div><div class="value">{{ $pending }}</div></div>
+            <div class="card stat"><div class="label">Menunggu persetujuan</div><div class="value">{{ $pending }}</div>
+                @if ($user->hasRole('branch_admin', 'hq_admin'))<a href="{{ route('approvals.index') }}">Lihat daftar</a>@endif
+            </div>
         </div>
 
         @if ($user->hasRole('hq_admin'))
