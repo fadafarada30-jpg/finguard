@@ -16,13 +16,13 @@ class EnsureActiveAccount
     {
         $user = $request->user();
 
-        if ($user && $user->status !== 'active') {
+        if ($user && ($user->status !== 'active' || ($user->branch_id && ! $user->branch?->is_active))) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return redirect()->route('login')
-                ->withErrors(['email' => 'Akun Anda tidak aktif. Hubungi administrator.']);
+                ->withErrors(['email' => 'Akun atau cabang Anda tidak aktif. Hubungi administrator.']);
         }
 
         return $next($request);

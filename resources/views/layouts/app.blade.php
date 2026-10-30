@@ -33,6 +33,13 @@
         .flash { background:#DDF3E4; color:var(--ok); padding:10px 14px; border-radius:8px; margin-bottom:16px; }
         .muted { color:var(--muted); }
         .scroll { overflow-x:auto; }
+        .btn-sm { margin:0; padding:5px 12px; font-size:13px; }
+        .btn-danger { background:var(--bad); }
+        .btn-light { background:#fff; color:var(--green); border:1px solid var(--green); }
+        .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+        .row input { width:auto; }
+        form.inline { display:inline; }
+        .b-active { background:#DDF3E4; color:var(--ok); } .b-inactive { background:#eee; color:var(--muted); }
     </style>
 </head>
 <body>
@@ -45,6 +52,17 @@
         @endif
         @if (auth()->user()->hasRole('staff'))
             <a href="{{ route('transactions.create') }}">Input Transaksi</a>
+        @endif
+        @if (auth()->user()->hasRole('branch_admin', 'hq_admin'))
+            <a href="{{ route('approvals.index') }}">Persetujuan</a>
+            <a href="{{ route('reports.index') }}">Laporan</a>
+        @endif
+        @if (auth()->user()->hasRole('branch_admin'))
+            <a href="{{ route('staff.index') }}">Staf</a>
+        @endif
+        @if (auth()->user()->hasRole('hq_admin'))
+            <a href="{{ route('branches.index') }}">Cabang</a>
+            <a href="{{ route('branch-admins.index') }}">Admin Cabang</a>
         @endif
         @if (auth()->user()->hasRole('auditor'))
             <a href="{{ route('audit.index') }}">Audit Log</a>

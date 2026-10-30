@@ -43,6 +43,9 @@ class AuthController extends Controller
         if ($user->status !== 'active') {
             return $this->fail($user, $email, 'Akun nonaktif');
         }
+        if ($user->branch_id && ! $user->branch?->is_active) {
+            return $this->fail($user, $email, 'Cabang nonaktif');
+        }
 
         if (! Hash::check($data['password'], $user->password_hash)) {
             $attempts = $user->failed_attempts + 1;
