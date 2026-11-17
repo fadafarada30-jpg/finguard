@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -45,7 +46,24 @@ class TransactionController extends Controller
             abort(403, 'Anda tidak berhak melihat transaksi ini.');
         }
 
-        return view('transactions.show', compact('transaction'));
+        // Nama dan peran penyetuju/pembatal untuk riwayat (query langsung: tetap terbaca walau akunnya sudah dihapus lunak).
+        $ids = array_values(array_filter([$transaction->approved_by, $transaction->voided_by]));
+        $actors = [];
+        if ($ids) {
+            $rows = DB::table('users')
+                ->join('roles', 'roles.role_id', '=', 'users.role_id')
+                ->whereIn('users.user_id', $ids)
+                ->get(['users.user_id', 'users.name', 'roles.role_name']);
+            foreach ($rows as $r) {
+                $actors[$r->user_id] = ['name' => $r->name, 'role' => $r->role_name];
+            }
+        }
+
+        return view('transactions.show', [
+            'transaction' => $transaction,
+            'actors'      => $actors,
+            'hqMin'       => config('finguard.hq_approval_min'),
+        ]);
     }
 
     public function create(Request $request): View

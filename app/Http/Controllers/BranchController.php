@@ -6,19 +6,25 @@ use App\Models\ApprovalRule;
 use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\User;
+use App\Services\DeletionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** Admin pusat mengelola cabang dan batas nominal approval. */
 class BranchController extends Controller
 {
-    public function index(): View
+    public function index(DeletionService $deletions): View
     {
         $branches = Branch::query()->withCount('users')->with('approvalRule')->orderBy('branch_name')->get();
 
-        return view('branches.index', compact('branches'));
+        return view('branches.index', [
+            'branches'    => $branches,
+            'hasTrx'      => $deletions->branchIdsWithTransactions(),
+            'pendingDel'  => $deletions->pendingEntityIds(DeletionService::BRANCH),
+        ]);
     }
 
     public function create(): View
@@ -53,6 +59,35 @@ class BranchController extends Controller
 
         return redirect()->route('branches.index')->with('status', 'Cabang dibuat.');
     }
+
+    public function edit(int $id): View
+    {
+        $branch = Branch::findOrFail($id);
+
+        return view('branches.edit', compact('branch'));
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $branch = Branch::findOrFail($id);
+
+        $data = $request->validate([
+            'branch_code' => ['required', 'regex:/^[A-Z0-9]{2,20}$/', Rule::unique('branches', 'branch_code')->ignore($id, 'branch_id')],
+            'branch_name' => ['required', 'string', 'max:100'],
+            'address'     => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $branch->forceFill([
+            'branch_code' => $data['branch_code'],
+            'branch_name' => $data['branch_name'],
+            'address'     => $data['address'] ?? null,
+        ])->save();
+
+        AuditLog::record('branches.update', 'success', 'branches', $id);
+
+        return redirect()->route('branches.index')->with('status', 'Data cabang diperbarui.');
+    }
+
 
     public function toggle(int $id): RedirectResponse
     {

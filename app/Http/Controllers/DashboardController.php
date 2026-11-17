@@ -33,7 +33,16 @@ class DashboardController extends Controller
         $sums = Transaction::query()->where('transactions.status', 'posted')->selectRaw(self::SUMS)->first();
         $data['income']  = (float) ($sums->income ?? 0);
         $data['expense'] = (float) ($sums->expense ?? 0);
-        $data['pending'] = Transaction::query()->where('transactions.status', 'pending_approval')->count();
+        $pendingQuery = Transaction::query()->where('transactions.status', 'pending_approval');
+        if ($user->hasRole('hq_admin')) {
+            // Aturan yang sama dengan ApprovalController::index: Admin Pusat hanya memutuskan nominal di atas batas.
+            // Sisanya menunggu Admin Cabang, jadi dihitung terpisah dan tidak masuk antrean Admin Pusat.
+            $min = config('finguard.hq_approval_min');
+            $data['pending']       = (clone $pendingQuery)->where('transactions.amount', '>=', $min)->count();
+            $data['pendingBranch'] = (clone $pendingQuery)->where('transactions.amount', '<', $min)->count();
+        } else {
+            $data['pending'] = $pendingQuery->count();
+        }
 
         if ($user->hasRole('hq_admin')) {
             $data['perBranch'] = Transaction::query()

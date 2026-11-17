@@ -44,6 +44,68 @@ class AccountService
         return $user;
     }
 
+    /**
+     * Admin membuat sandi sementara untuk akun di bawahnya. Hanya Admin Pusat -> Admin Cabang dan
+     * Admin Cabang -> Staf (aturan 'manage'). Sandi tidak pernah ditulis ke audit log.
+     * Return sandi sementara, untuk ditampilkan satu kali ke admin yang mereset.
+     */
+    public function resetPassword(User $actor, User $target): string
+    {
+        $target->loadMissing('role');
+
+        $boleh = $actor->user_id !== $target->user_id
+            && in_array($target->role?->role_name, ['branch_admin', 'staff'], true)
+            && Gate::forUser($actor)->allows('manage', $target);
+
+        if (! $boleh) {
+            AuditLog::record('users.reset_password', 'denied', 'users', $target->user_id, 'Percobaan mereset sandi di luar hak akses', $actor);
+            abort(403, 'Anda tidak berhak mereset sandi akun ini.');
+        }
+
+        $temp = $this->temporaryPassword();
+
+        DB::transaction(function () use ($target, $temp) {
+            $hash = Hash::make($temp);
+
+            $target->forceFill([
+                'password_hash'        => $hash,
+                'must_change_password' => true,
+                'failed_attempts'      => 0,
+                'locked_until'         => null,
+                'status'               => $target->status === 'locked' ? 'active' : $target->status,
+            ])->save();
+
+            DB::table('password_history')->insert(['user_id' => $target->user_id, 'password_hash' => $hash]);
+            DB::table('sessions')->where('user_id', $target->user_id)->delete();
+            DB::table('password_reset_tokens')->where('email', $target->email)->delete();
+        });
+
+        AuditLog::record('users.reset_password', 'success', 'users', $target->user_id, 'Sandi sementara dibuat, wajib diganti saat login berikutnya', $actor);
+
+        return $temp;
+    }
+
+    /** 12 karakter, selalu memuat huruf besar, huruf kecil, angka, simbol. Tanpa karakter yang mudah tertukar (O/0, l/1). */
+    private function temporaryPassword(): string
+    {
+        $set = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%&*?'];
+        $all = implode('', $set);
+
+        $chars = [];
+        foreach ($set as $group) {
+            $chars[] = $group[random_int(0, strlen($group) - 1)];
+        }
+        while (count($chars) < 12) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
+    }
+
     /** Balik status aktif <-> nonaktif. Return status baru. */
     public function toggle(User $actor, User $target): string
     {

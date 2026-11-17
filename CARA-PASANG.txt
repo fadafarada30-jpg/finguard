@@ -1,0 +1,12 @@
+DETAIL TRANSAKSI + ALUR PERSETUJUAN + PANEL VOID
+================================================
+3 file, semuanya menimpa file lama dengan nama yang sama:
+  app\Http\Controllers\TransactionController.php   (hanya method show yang berubah)
+  resources\views\transactions\show.blade.php
+  resources\views\transactions\index.blade.php
+
+Pasang (dari folder finguard):
+  powershell -Command "Expand-Archive -Force $env:USERPROFILE\Downloads\laravel-trx.zip ."
+  php artisan view:clear
+
+Tidak ada rute atau migrasi baru. ApprovalController dan web.php tidak berubah.
