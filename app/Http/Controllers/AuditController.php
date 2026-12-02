@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\LoginAttempt;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -44,22 +45,26 @@ class AuditController extends Controller
         'transactions'      => 'Transaksi',
     ];
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $logs = AuditLog::query()->orderByDesc('audit_log_id')->limit(100)->get();
+        $logsPerPage = in_array((int) $request->input('logs_per_page'), [10, 25, 50], true) ? (int) $request->input('logs_per_page') : 10;
+        $attemptsPerPage = in_array((int) $request->input('attempts_per_page'), [10, 25, 50], true) ? (int) $request->input('attempts_per_page') : 10;
 
-        // Lewat query builder, bukan model, supaya akun yang sudah dihapus (soft delete) tetap terbaca.
+        $logs = AuditLog::query()->orderByDesc('audit_log_id')->paginate($logsPerPage, ['*'], 'logs_page')->withQueryString();
+        $logItems = $logs->getCollection();
+
+        // Query builder bypasses soft-delete scope so deleted actors remain readable.
         $pelaku = DB::table('users')
             ->leftJoin('roles', 'roles.role_id', '=', 'users.role_id')
-            ->whereIn('users.user_id', $logs->pluck('user_id')->filter()->unique()->all())
+            ->whereIn('users.user_id', $logItems->pluck('user_id')->filter()->unique()->all())
             ->get(['users.user_id', 'users.name', 'users.deleted_at', 'roles.role_name'])
             ->keyBy('user_id');
 
-        $idOf = fn (string $table) => $logs->where('table_name', $table)->pluck('record_id')->filter()->unique()->all();
+        $idOf = fn (string $table) => $logItems->where('table_name', $table)->pluck('record_id')->filter()->unique()->all();
         $namaCabang = DB::table('branches')->whereIn('branch_id', $idOf('branches'))->pluck('branch_name', 'branch_id');
         $namaAkun   = DB::table('users')->whereIn('user_id', $idOf('users'))->pluck('name', 'user_id');
 
-        $rows = $logs->map(function ($l) use ($pelaku, $namaCabang, $namaAkun) {
+        $rows = $logItems->map(function ($l) use ($pelaku, $namaCabang, $namaAkun) {
             $p = $l->user_id ? $pelaku->get($l->user_id) : null;
 
             $objek = null;
@@ -90,7 +95,8 @@ class AuditController extends Controller
 
         return view('audit.index', [
             'rows'     => $rows,
-            'attempts' => LoginAttempt::query()->orderByDesc('login_attempt_id')->limit(100)->get(),
+            'logs'     => $logs,
+            'attempts' => LoginAttempt::query()->orderByDesc('login_attempt_id')->paginate($attemptsPerPage, ['*'], 'attempts_page')->withQueryString(),
         ]);
     }
 }

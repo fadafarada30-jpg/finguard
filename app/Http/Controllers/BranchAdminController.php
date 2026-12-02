@@ -16,13 +16,15 @@ use Illuminate\View\View;
 /** Admin pusat mengelola admin cabang. */
 class BranchAdminController extends Controller
 {
-    public function index(DeletionService $deletions): View
+    public function index(Request $request, DeletionService $deletions): View
     {
+        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50], true) ? (int) $request->input('per_page') : 10;
         $admins = User::query()
             ->with('branch')
             ->whereHas('role', fn ($q) => $q->where('role_name', 'branch_admin'))
             ->orderBy('name')
-            ->get();
+            ->paginate($perPage)
+            ->withQueryString();
 
         return view('branch_admins.index', [
             'admins'     => $admins,

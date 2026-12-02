@@ -16,9 +16,10 @@ use Illuminate\View\View;
 /** Admin pusat mengelola cabang dan batas nominal approval. */
 class BranchController extends Controller
 {
-    public function index(DeletionService $deletions): View
+    public function index(Request $request, DeletionService $deletions): View
     {
-        $branches = Branch::query()->withCount('users')->with('approvalRule')->orderBy('branch_name')->get();
+        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50], true) ? (int) $request->input('per_page') : 10;
+        $branches = Branch::query()->withCount('users')->with('approvalRule')->orderBy('branch_name')->paginate($perPage)->withQueryString();
 
         return view('branches.index', [
             'branches'    => $branches,

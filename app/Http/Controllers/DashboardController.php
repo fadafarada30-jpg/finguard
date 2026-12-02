@@ -7,6 +7,7 @@ use App\Models\LoginAttempt;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -45,13 +46,25 @@ class DashboardController extends Controller
         }
 
         if ($user->hasRole('hq_admin')) {
-            $data['perBranch'] = Transaction::query()
+            $perBranchAll = Transaction::query()
                 ->join('branches', 'branches.branch_id', '=', 'transactions.branch_id')
                 ->where('transactions.status', 'posted')
                 ->groupBy('branches.branch_id', 'branches.branch_name')
                 ->orderBy('branches.branch_name')
                 ->selectRaw('branches.branch_name, ' . self::SUMS)
                 ->get();
+
+            $perPage = in_array((int) $request->input('per_page'), [10, 25, 50], true) ? (int) $request->input('per_page') : 10;
+            $page = max(1, (int) $request->input('page', 1));
+
+            $data['perBranch'] = $perBranchAll;
+            $data['perBranchTable'] = (new LengthAwarePaginator(
+                $perBranchAll->forPage($page, $perPage)->values(),
+                $perBranchAll->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'pageName' => 'page']
+            ))->withQueryString();
         }
 
         return view('dashboard', $data);

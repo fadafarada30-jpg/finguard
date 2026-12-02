@@ -16,7 +16,6 @@
     <main class="pane">
         <form class="lg {{ $errors->any() ? 'shake' : '' }}" method="POST" action="{{ route('password.email') }}" novalidate>
             @csrf
-            <p class="eyebrow">Pemulihan akun</p>
             <h1>Lupa kata sandi</h1>
             <p class="sub">Masukkan email akun Anda. Tautan untuk membuat kata sandi baru akan dikirim ke sana.</p>
 

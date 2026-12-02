@@ -16,6 +16,8 @@ class ApprovalController extends Controller
     /** Daftar transaksi yang menunggu persetujuan (BranchScope membatasi sesuai cabang). */
     public function index(Request $request): View
     {
+        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50], true) ? (int) $request->input('per_page') : 10;
+
         $query = Transaction::query()
             ->with(['category', 'creator', 'branch'])
             ->where('transactions.status', 'pending_approval');
@@ -25,7 +27,7 @@ class ApprovalController extends Controller
         }
 
         return view('approvals.index', [
-            'items'  => $query->orderBy('transaction_date')->orderBy('transaction_id')->get(),
+            'items'  => $query->orderBy('transaction_date')->orderBy('transaction_id')->paginate($perPage)->withQueryString(),
             'hqMin'  => config('finguard.hq_approval_min'),
         ]);
     }

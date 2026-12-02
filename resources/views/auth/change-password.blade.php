@@ -16,7 +16,9 @@
     <main class="pane">
         <form class="lg {{ $errors->any() ? 'shake' : '' }}" method="POST" action="{{ route('account.password.update') }}" id="pw-form" novalidate>
             @csrf
-            <p class="eyebrow">{{ $forced ? 'Wajib sebelum melanjutkan' : 'Keamanan akun' }}</p>
+            @if ($forced)
+                <p class="notice-tag">Wajib sebelum melanjutkan</p>
+            @endif
             <h1>Ganti kata sandi</h1>
             <p class="sub">
                 @if ($forced)

@@ -15,37 +15,38 @@
     @endphp
 
     <style>
-        .dt-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; margin-bottom:10px; text-decoration:none; }
-        .dt-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+        .dt-back { display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:500; margin-bottom:16px; text-decoration:none; }
+        .dt-back:hover { text-decoration:underline; text-underline-offset:3px; }
+        .dt-head { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:26px; padding-bottom:20px; border-bottom:1px solid var(--line); }
         .dt-head h1 { margin:0; }
-        .dt-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; align-items:start; }
+        .dt-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:22px; align-items:start; }
         .dt-grid .card { margin-bottom:0; }
-        .dt-stack > .card + .card { margin-top:14px; }
-        .dt-amt { font-size:28px; font-weight:600; letter-spacing:-.01em; }
-        .dt-amt small { font-size:14px; font-weight:500; color:var(--ink-2); margin-right:4px; }
-        .dt-sub { color:var(--ink-2); margin:2px 0 8px; }
-        dl.dt-kv { display:grid; grid-template-columns:170px minmax(0,1fr); margin:0; }
-        dl.dt-kv dt { color:var(--ink-2); font-size:13px; padding:9px 0; border-bottom:1px solid var(--line-soft); }
-        dl.dt-kv dd { margin:0; padding:9px 0; border-bottom:1px solid var(--line-soft); overflow-wrap:anywhere; }
+        .dt-stack > .card + .card { margin-top:20px; }
+        .dt-amt { font-size:32px; font-weight:600; letter-spacing:-.02em; line-height:1.15; }
+        .dt-amt small { font-size:15px; font-weight:500; color:var(--ink-2); margin-right:6px; }
+        .dt-sub { color:var(--ink-2); font-size:14px; margin:6px 0 20px; padding-bottom:18px; border-bottom:1px solid var(--line-soft); }
+        dl.dt-kv { display:grid; grid-template-columns:180px minmax(0,1fr); margin:0; }
+        dl.dt-kv dt { color:var(--ink-2); font-size:13.5px; padding:13px 0; border-bottom:1px solid var(--line-soft); }
+        dl.dt-kv dd { margin:0; padding:13px 0; border-bottom:1px solid var(--line-soft); overflow-wrap:anywhere; }
         dl.dt-kv dt:last-of-type, dl.dt-kv dd:last-of-type { border-bottom:0; }
-        .dt-tl { list-style:none; margin:0; padding:0; }
-        .dt-tl li { position:relative; padding:0 0 14px 22px; font-size:13.5px; }
+        .dt-tl { list-style:none; margin:14px 0 0; padding:0; }
+        .dt-tl li { position:relative; padding:0 0 18px 26px; font-size:13.5px; }
         .dt-tl li:last-child { padding-bottom:0; }
-        .dt-tl li::before { content:""; position:absolute; left:5px; top:5px; width:9px; height:9px; border-radius:50%; background:var(--accent); }
-        .dt-tl li::after { content:""; position:absolute; left:9px; top:16px; bottom:-3px; width:1px; background:var(--line); }
+        .dt-tl li::before { content:""; position:absolute; left:5px; top:5px; width:10px; height:10px; border-radius:999px; background:var(--accent); }
+        .dt-tl li::after { content:""; position:absolute; left:9.5px; top:18px; bottom:-3px; width:1px; background:var(--line); }
         .dt-tl li:last-child::after { display:none; }
-        .dt-tl li.wait::before { background:#fff; border:2px solid #B7791F; width:11px; height:11px; left:4px; top:4px; }
+        .dt-tl li.wait::before { background:#fff; border:2px solid #B7791F; width:12px; height:12px; left:4px; top:4px; }
         .dt-tl li.neg::before { background:var(--neg); }
-        .dt-tl small { display:block; color:var(--ink-3); font-size:12.5px; }
-        .dt-void { border-color:#E4B4AE; background:#FFFBFA; }
+        .dt-tl small { display:block; color:var(--ink-3); font-size:12.5px; margin-top:2px; }
+        .dt-void { border-color:#E4B4AE; background:#FFFBF9; }
         .dt-void h2 { color:var(--neg); }
-        .dt-void p, .dt-note { margin:0 0 4px; color:var(--ink-2); font-size:13px; }
-        .dt-void textarea { min-height:92px; resize:vertical; }
-        .dt-hint { font-size:12.5px; color:var(--ink-3); margin-top:4px; }
+        .dt-void p, .dt-note { margin:0 0 10px; color:var(--ink-2); font-size:13.5px; }
+        .dt-void textarea { min-height:104px; resize:vertical; }
+        .dt-hint { font-size:12.5px; color:var(--ink-3); margin-top:6px; }
         .dt-act form { margin:0; }
-        @media (max-width:860px) {
-            .dt-grid { grid-template-columns:1fr; }
-            dl.dt-kv { grid-template-columns:120px minmax(0,1fr); }
+        @media (max-width:920px) {
+            .dt-grid { grid-template-columns:1fr; gap:18px; }
+            dl.dt-kv { grid-template-columns:130px minmax(0,1fr); }
         }
     </style>
 
@@ -55,7 +56,7 @@
         <span class="badge b-{{ $t->status }}">{{ $statusLabel[$t->status] ?? $t->status }}</span>
     </div>
 
-    @error('action') <div class="err" role="alert" style="margin:0 0 12px;">{{ $message }}</div> @enderror
+    @error('action') <div class="alert-err" role="alert">{{ $message }}</div> @enderror
 
     <div class="dt-grid">
         <div>

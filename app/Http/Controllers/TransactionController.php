@@ -15,15 +15,17 @@ use Illuminate\View\View;
 
 class TransactionController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        // BranchScope membatasi baris yang boleh dilihat.
+        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50], true) ? (int) $request->input('per_page') : 10;
+
+        // BranchScope restricts rows to the user's allowed branch.
         $transactions = Transaction::query()
             ->with(['category', 'creator', 'branch'])
             ->orderByDesc('transaction_date')
             ->orderByDesc('transaction_id')
-            ->limit(100)
-            ->get();
+            ->paginate($perPage)
+            ->withQueryString();
 
         return view('transactions.index', compact('transactions'));
     }

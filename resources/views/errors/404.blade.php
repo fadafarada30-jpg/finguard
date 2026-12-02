@@ -1,26 +1,33 @@
-@extends('layouts.fullscreen-layout')
-@section('title', '404 Halaman Tidak Ditemukan - FinGuard')
-
-@section('content')
-<div class="relative z-1 flex min-h-screen flex-col items-center justify-center overflow-hidden p-6">
-    <x-common.common-grid-shape />
-    <div class="mx-auto w-full max-w-60.5 text-center sm:max-w-118">
-        <h1 class="mb-8 text-title-md font-bold text-gray-800 dark:text-white/90">ERROR</h1>
-
-        <img src="/assets/images/error/404.svg" alt="404" class="mx-auto dark:hidden" width="472" height="152" />
-        <img src="/assets/images/error/404-dark.svg" alt="404" class="mx-auto hidden dark:block" width="472" height="152" />
-
-        <p class="mt-10 mb-6 text-base text-gray-700 sm:text-lg dark:text-gray-400">
-            Halaman yang Anda cari tidak ditemukan.
-        </p>
-
-        <x-ui.button as="a" href="{{ url('/') }}" size="lg" variant="outline" class="bg-white dark:bg-gray-900">
-            Kembali ke Dashboard
-        </x-ui.button>
-    </div>
-
-    <p class="absolute start-1/2 bottom-6 -translate-x-1/2 text-center text-sm text-gray-500 rtl:translate-x-1/2 dark:text-gray-400">
-        &copy; {{ date('Y') }} - FinGuard
-    </p>
-</div>
-@endsection
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>404 Halaman Tidak Ditemukan | FinGuard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --ground:#F4F6F4; --panel:#fff; --ink:#10201D; --ink-2:#445652; --line:#DCE3E1; --accent:#0E6B5C; --accent-d:#0B5A4D; }
+        * { box-sizing:border-box; }
+        body { margin:0; min-height:100vh; display:grid; place-items:center; padding:28px; background:var(--ground); color:var(--ink); font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif; font-size:14px; line-height:1.55; }
+        main { width:100%; max-width:480px; background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:36px; }
+        .code { display:inline-block; padding:4px 12px; border-radius:999px; background:#EDF2F0; color:var(--ink-2); font-size:12.5px; font-weight:600; margin-bottom:16px; }
+        h1 { margin:0 0 10px; font-size:24px; font-weight:600; letter-spacing:-.02em; }
+        p { margin:0 0 26px; color:var(--ink-2); }
+        a.btn { display:inline-flex; align-items:center; min-height:44px; padding:10px 22px; border-radius:999px; background:var(--accent); color:#fff; text-decoration:none; font-weight:500; cursor:pointer; }
+        a.btn:hover { background:var(--accent-d); }
+        a.btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+        footer { margin-top:26px; padding-top:16px; border-top:1px solid #E9EEEC; font-size:12.5px; color:var(--ink-2); }
+    </style>
+</head>
+<body>
+    <main>
+        <span class="code">404</span>
+        <h1>Halaman tidak ditemukan</h1>
+        <p>Alamat yang Anda buka tidak tersedia atau sudah dipindahkan. Kembali ke dashboard untuk melanjutkan.</p>
+        <a class="btn" href="{{ url('/') }}">Kembali ke Dashboard</a>
+        <footer>FinGuard &middot; Sistem keuangan multi-cabang</footer>
+    </main>
+</body>
+</html>

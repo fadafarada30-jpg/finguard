@@ -14,11 +14,13 @@ class StaffController extends Controller
 {
     public function index(Request $request): View
     {
+        $perPage = in_array((int) $request->input('per_page'), [10, 25, 50], true) ? (int) $request->input('per_page') : 10;
         $staff = User::query()
             ->where('branch_id', $request->user()->branch_id)
             ->whereHas('role', fn ($q) => $q->where('role_name', 'staff'))
             ->orderBy('name')
-            ->get();
+            ->paginate($perPage)
+            ->withQueryString();
 
         return view('staff.index', compact('staff'));
     }

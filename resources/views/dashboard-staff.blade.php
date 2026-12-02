@@ -1,5 +1,3 @@
-{{-- Dashboard Staf. Variabel dari DashboardController: $income, $expense, $pending
-     (dibatasi ke cabang staf ini oleh BranchScope). --}}
 @php
     $user = $user ?? auth()->user();
     $rp   = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.');
@@ -19,39 +17,78 @@
 
 <div class="d-head">
     <div>
-        <h1>Dashboard</h1>
-        <div class="d-meta">{{ $tanggal }} &middot; {{ $cab }} &middot; hanya transaksi yang sudah disetujui</div>
+        <h1>Pencatatan {{ $cab }}</h1>
+        <div class="d-meta">{{ $tanggal }} &middot; hanya transaksi disetujui di cabang Anda</div>
     </div>
     <div class="d-actions">
+        <a class="d-btn" href="{{ route('transactions.index') }}">Daftar transaksi</a>
         <a class="d-btn pri" href="{{ route('transactions.create') }}">Input transaksi</a>
-        <a class="d-btn" href="{{ route('transactions.index') }}">Lihat transaksi</a>
     </div>
 </div>
 
-<div class="d-kpis">
-    <div class="d-kpi"><div class="l">Pemasukan</div><div class="v" data-count="{{ $inc }}" data-fmt="rp">{{ $rp($inc) }}</div><div class="n">{{ $cab }}</div></div>
-    <div class="d-kpi"><div class="l">Pengeluaran</div><div class="v" data-count="{{ $exp }}" data-fmt="rp">{{ $rp($exp) }}</div><div class="n">{{ $cab }}</div></div>
-    <div class="d-kpi hero {{ $net >= 0 ? '' : 'bad' }}"><div class="l">Saldo</div><div class="v {{ $net >= 0 ? 'pos' : 'neg' }}" data-count="{{ $net }}" data-fmt="rp">{{ $rp($net) }}</div><div class="n">{{ $net >= 0 ? 'Surplus' : 'Defisit' }}</div></div>
-    <div class="d-kpi"><div class="l">Menunggu persetujuan</div><div class="v" data-count="{{ $pend }}" data-fmt="int">{{ $pend }}</div><div class="n">{{ $pend > 0 ? 'Menunggu admin' : 'Tidak ada antrean' }}</div></div>
+<div class="d-band">
+    <section class="d-ledger" aria-label="Posisi kas cabang">
+        <div class="d-focal {{ $net >= 0 ? '' : 'bad' }}">
+            <div class="l">Saldo tercatat</div>
+            <div class="v">{{ $rp($net) }}</div>
+            <div class="n">
+                <span class="d-tag">{{ $net >= 0 ? 'Surplus' : 'Defisit' }}</span>
+                <span>{{ $cab }}</span>
+            </div>
+        </div>
+        <div class="d-subgrid">
+            <div class="d-cell">
+                <div class="l">Pemasukan</div>
+                <div class="v">{{ $rp($inc) }}</div>
+                <div class="n">Sudah disetujui</div>
+            </div>
+            <div class="d-cell">
+                <div class="l">Pengeluaran</div>
+                <div class="v">{{ $rp($exp) }}</div>
+                <div class="n">Sudah disetujui</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="d-queue {{ $pend > 0 ? 'has-items' : '' }}" aria-label="Status pengajuan transaksi">
+        <div class="d-queue-top">
+            <div>
+                <div class="l">Menunggu persetujuan admin</div>
+                <div class="v">{{ $pend }}</div>
+                <div class="n">
+                    @if ($pend > 0)
+                        Transaksi akan masuk ke saldo setelah disetujui admin.
+                    @else
+                        Semua transaksi yang diinput sudah diproses.
+                    @endif
+                </div>
+            </div>
+            <span class="d-tag {{ $pend > 0 ? 'warn' : 'ok' }}">{{ $pend > 0 ? 'Menunggu' : 'Selesai' }}</span>
+        </div>
+        <div class="d-queue-act">
+            <a class="d-btn pri" href="{{ route('transactions.create') }}">Input transaksi baru</a>
+            <a class="d-btn" href="{{ route('transactions.index') }}">Lihat riwayat</a>
+        </div>
+    </section>
 </div>
 
-<div class="d-grid even">
+<div class="d-grid ratio">
     <section class="d-panel">
-        <div class="d-ph"><h2>Perjalanan sebuah transaksi</h2><span>Dari input sampai laporan</span></div>
+        <div class="d-ph"><h2>Alur transaksi</h2><span>Dari pencatatan sampai laporan</span></div>
         <ol class="d-list">
-            <li><b>Anda menginput transaksi</b><small>Isi jenis, nominal, dan keterangan dengan teliti.</small></li>
-            <li><b>Admin cabang meninjau</b><small>Nominal di atas batas diteruskan ke Admin Pusat.</small></li>
-            <li><b>Disetujui, lalu tercatat</b><small>Baru dihitung di angka dashboard.</small></li>
-            <li><b>Salah input? Di-void dengan alasan</b><small>Tidak ada edit atau hapus. Jejaknya tersimpan.</small></li>
+            <li><b>Anda menginput transaksi</b><small>Pastikan kategori, nominal, dan tanggal sesuai bukti.</small></li>
+            <li><b>Admin meninjau nominal di atas batas</b><small>Nominal besar diteruskan ke Admin Pusat.</small></li>
+            <li><b>Disetujui, lalu tercatat</b><small>Baru dihitung pada angka saldo di atas.</small></li>
+            <li><b>Salah input? Di-void dengan alasan</b><small>Tidak ada edit atau hapus; jejaknya tersimpan.</small></li>
         </ol>
     </section>
 
     <section class="d-panel">
-        <div class="d-ph"><h2>Aturan main</h2><span>Supaya data tetap bisa dipercaya</span></div>
+        <div class="d-ph"><h2>Batasan pencatatan</h2><span>Menjaga integritas data cabang</span></div>
         <ul class="d-list">
-            <li><b>Tidak bisa diedit atau dihapus</b><small>Hanya bisa di-void dengan alasan.</small></li>
-            <li><b>Hanya staf yang menginput</b><small>Admin tidak membuat transaksi, supaya tugas terpisah.</small></li>
-            <li><b>Hanya data cabang Anda</b><small>Cabang lain tidak terlihat, termasuk lewat ubah URL.</small></li>
+            <li><b>Tidak bisa diedit atau dihapus</b><small>Koreksi dilakukan lewat pembatalan (void) oleh Admin Cabang.</small></li>
+            <li><b>Pemisahan tugas</b><small>Staf menginput transaksi; admin menyetujui dan mengawasi.</small></li>
+            <li><b>Hanya data cabang Anda</b><small>Transaksi cabang lain tidak dapat dibuka.</small></li>
         </ul>
     </section>
 </div>

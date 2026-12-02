@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 /**
@@ -38,7 +39,7 @@ class ReportController extends Controller
             $branchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : null;
         }
 
-        $byCategory = $base()
+        $byCategoryAll = $base()
             ->join('categories', 'categories.category_id', '=', 'transactions.category_id')
             ->when($branchId, fn ($q) => $q->where('transactions.branch_id', $branchId))
             ->groupBy('categories.name', 'categories.type')
@@ -47,12 +48,22 @@ class ReportController extends Controller
             ->selectRaw('categories.name, categories.type, SUM(transactions.amount) AS total, COUNT(*) AS n')
             ->get();
 
-        $income  = (float) $byCategory->where('type', 'income')->sum('total');
-        $expense = (float) $byCategory->where('type', 'expense')->sum('total');
+        $income  = (float) $byCategoryAll->where('type', 'income')->sum('total');
+        $expense = (float) $byCategoryAll->where('type', 'expense')->sum('total');
 
-        $perBranch = collect();
+        $catPerPage = in_array((int) $request->input('cat_per_page'), [10, 25, 50], true) ? (int) $request->input('cat_per_page') : 10;
+        $catPage = max(1, (int) $request->input('cat_page', 1));
+        $byCategory = (new LengthAwarePaginator(
+            $byCategoryAll->forPage($catPage, $catPerPage)->values(),
+            $byCategoryAll->count(),
+            $catPerPage,
+            $catPage,
+            ['path' => $request->url(), 'pageName' => 'cat_page']
+        ))->withQueryString();
+
+        $perBranchAll = collect();
         if ($user->hasRole('hq_admin') && ! $branchId) {
-            $perBranch = $base()
+            $perBranchAll = $base()
                 ->join('branches', 'branches.branch_id', '=', 'transactions.branch_id')
                 ->groupBy('branches.branch_id', 'branches.branch_name')
                 ->orderBy('branches.branch_name')
@@ -61,6 +72,16 @@ class ReportController extends Controller
                     COALESCE(SUM(CASE WHEN transactions.type = 'expense' THEN transactions.amount END), 0) AS expense")
                 ->get();
         }
+
+        $branchPerPage = in_array((int) $request->input('branch_per_page'), [10, 25, 50], true) ? (int) $request->input('branch_per_page') : 10;
+        $branchPage = max(1, (int) $request->input('branch_page', 1));
+        $perBranch = (new LengthAwarePaginator(
+            $perBranchAll->forPage($branchPage, $branchPerPage)->values(),
+            $perBranchAll->count(),
+            $branchPerPage,
+            $branchPage,
+            ['path' => $request->url(), 'pageName' => 'branch_page']
+        ))->withQueryString();
 
         return view('reports.index', compact('month', 'branchId', 'branches', 'byCategory', 'income', 'expense', 'perBranch'));
     }

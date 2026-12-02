@@ -15,9 +15,12 @@ class DeletionRequestController extends Controller
 {
     public function index(Request $request): View
     {
-        $pending = DeletionRequest::where('status', 'pending')->orderBy('created_at')->get();
-        $history = DeletionRequest::where('status', '<>', 'pending')->orderByDesc('decided_at')->limit(30)->get();
-        $all = $pending->concat($history);
+        $pendingPerPage = in_array((int) $request->input('pending_per_page'), [10, 25, 50], true) ? (int) $request->input('pending_per_page') : 10;
+        $historyPerPage = in_array((int) $request->input('history_per_page'), [10, 25, 50], true) ? (int) $request->input('history_per_page') : 10;
+
+        $pending = DeletionRequest::where('status', 'pending')->orderBy('created_at')->paginate($pendingPerPage, ['*'], 'pending_page')->withQueryString();
+        $history = DeletionRequest::where('status', '<>', 'pending')->orderByDesc('decided_at')->paginate($historyPerPage, ['*'], 'history_page')->withQueryString();
+        $all = $pending->getCollection()->concat($history->getCollection());
 
         $branchNames = Branch::withTrashed()
             ->whereIn('branch_id', $all->where('entity_type', 'branch')->pluck('entity_id'))

@@ -17,7 +17,6 @@
         <form class="lg {{ $errors->any() ? 'shake' : '' }}" method="POST" action="{{ route('password.update') }}" novalidate>
             @csrf
             <input type="hidden" name="token" value="{{ $token }}">
-            <p class="eyebrow">Pemulihan akun</p>
             <h1>Kata sandi baru</h1>
             <p class="sub">Buat kata sandi baru untuk akun Anda.</p>
 

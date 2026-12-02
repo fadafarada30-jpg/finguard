@@ -21,7 +21,7 @@ use App\Http\Controllers\PasswordResetController;
 
 Route::get('/', fn() => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
 
-// ---- Belum login ----
+// Guest authentication routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.attempt');
@@ -33,7 +33,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
 });
 
-// ---- Sudah login ----
+// Authenticated application routes
 Route::middleware(['auth', EnsureActiveAccount::class, EnsurePasswordChanged::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

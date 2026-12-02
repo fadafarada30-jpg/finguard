@@ -1,5 +1,3 @@
-{{-- Dashboard Auditor. TANPA nominal: auditor tidak punya akses transaksi.
-     Variabel dari DashboardController: $failedLogins, $deniedAccess, $lockedAccounts --}}
 @php
     $user   = $user ?? auth()->user();
     $fail   = (int) ($failedLogins ?? 0);
@@ -17,40 +15,52 @@
 
 <div class="d-head">
     <div>
-        <h1>Dashboard</h1>
-        <div class="d-meta">{{ $tanggal }} &middot; Auditor &middot; akses baca jejak audit, tanpa data transaksi</div>
-    </div>
-    <div class="d-actions">
-        <a class="d-btn pri" href="{{ route('audit.index') }}">Buka Audit Log</a>
+        <h1>Pengawasan Keamanan</h1>
+        <div class="d-meta">{{ $tanggal }} &middot; Auditor &middot; akses baca jejak audit tanpa data nominal transaksi</div>
     </div>
 </div>
 
-<div class="d-kpis" style="--c:3">
-    <div class="d-kpi"><div class="l">Login gagal (24 jam)</div><div class="v" data-count="{{ $fail }}" data-fmt="int">{{ $fail }}</div><div class="n">{{ $fail > 0 ? 'Perlu dicek' : 'Tidak ada' }}</div></div>
-    <div class="d-kpi"><div class="l">Akses ditolak (24 jam)</div><div class="v" data-count="{{ $deny }}" data-fmt="int">{{ $deny }}</div><div class="n">{{ $deny > 0 ? 'Percobaan melewati batas hak akses' : 'Tidak ada' }}</div></div>
-    <div class="d-kpi"><div class="l">Akun terkunci saat ini</div><div class="v" data-count="{{ $locked }}" data-fmt="int">{{ $locked }}</div><div class="n">{{ $locked > 0 ? 'Butuh tindak lanjut' : 'Tidak ada' }}</div></div>
+<div class="d-status {{ $alert ? 'warn' : 'ok' }}" role="status">
+    <div class="d-status-main">
+        <span class="dot" aria-hidden="true"></span>
+        <div>
+            <b>{{ $alert ? 'Ada kejadian keamanan yang perlu diperiksa' : 'Tidak ada kejadian mencurigakan dalam 24 jam terakhir' }}</b>
+            <span>
+                @if ($alert)
+                    Tercatat {{ $fail }} login gagal, {{ $deny }} akses ditolak, dan {{ $locked }} akun terkunci. Periksa detail pelaku, waktu, dan IP di Audit Log.
+                @else
+                    Tidak ada login gagal, percobaan akses ditolak, maupun akun terkunci saat ini.
+                @endif
+            </span>
+        </div>
+    </div>
+    <a class="d-btn pri" href="{{ route('audit.index') }}">Buka Audit Log</a>
 </div>
 
-<div class="d-status {{ $alert ? 'warn' : 'ok' }}">
-    <span class="dot"></span>
+<section class="d-strip" aria-label="Ringkasan kejadian 24 jam">
     <div>
-        <b>{{ $alert ? 'Ada kejadian yang perlu diperiksa' : 'Tidak ada kejadian mencurigakan' }}</b>
-        <span>
-            @if ($alert)
-                {{ $fail }} login gagal, {{ $deny }} akses ditolak, {{ $locked }} akun terkunci. Buka Audit Log untuk melihat siapa, kapan, dan dari cabang mana.
-            @else
-                Tidak ada login gagal, akses ditolak, maupun akun terkunci dalam 24 jam terakhir.
-            @endif
-        </span>
+        <div class="l">Login gagal (24 jam)</div>
+        <div class="v">{{ $fail }}</div>
+        <div class="n">{{ $fail > 0 ? 'Periksa alamat IP dan email tujuan' : 'Tidak ada kejadian' }}</div>
     </div>
-</div>
+    <div>
+        <div class="l">Akses ditolak (24 jam)</div>
+        <div class="v">{{ $deny }}</div>
+        <div class="n">{{ $deny > 0 ? 'Percobaan melewati batas hak akses' : 'Tidak ada kejadian' }}</div>
+    </div>
+    <div>
+        <div class="l">Akun terkunci saat ini</div>
+        <div class="v">{{ $locked }}</div>
+        <div class="n">{{ $locked > 0 ? 'Butuh tindak lanjut admin' : 'Tidak ada akun terkunci' }}</div>
+    </div>
+</section>
 
 <section class="d-panel">
-    <div class="d-ph"><h2>Prinsip audit log</h2><span>Kenapa jejak ini bisa dipercaya</span></div>
+    <div class="d-ph"><h2>Prinsip audit log</h2><span>Batasan akses pengawasan</span></div>
     <ul class="d-list cols">
-        <li><b>Hanya bisa ditambah</b><small>Tidak ada edit atau hapus. Dijaga trigger di database.</small></li>
-        <li><b>Tanpa nominal</b><small>Yang dicatat siapa, apa, kapan, dan hasilnya. Bukan angka transaksi.</small></li>
-        <li><b>Pemisahan tugas</b><small>Auditor memeriksa dan tidak mengubah. Tanpa akses ke transaksi.</small></li>
-        <li><b>Percobaan tembus tercatat</b><small>Mengintip data cabang lain atau menaikkan peran muncul sebagai akses ditolak.</small></li>
+        <li><b>Hanya bisa ditambah</b><small>Catatan audit tidak bisa diedit atau dihapus karena dijaga trigger database.</small></li>
+        <li><b>Tanpa nominal transaksi</b><small>Yang dicatat adalah pelaku, aksi, waktu, IP, dan hasilnya.</small></li>
+        <li><b>Pemisahan tugas</b><small>Auditor membaca jejak keamanan tanpa wewenang mengubah data operasional.</small></li>
+        <li><b>Percobaan tembus tercatat</b><small>Upaya membuka data cabang lain atau menaikkan peran dicatat sebagai akses ditolak.</small></li>
     </ul>
 </section>

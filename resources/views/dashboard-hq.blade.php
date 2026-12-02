@@ -1,5 +1,3 @@
-{{-- Dashboard Admin Pusat. Variabel dari DashboardController:
-     $income, $expense, $pending (yang harus diputuskan Admin Pusat), $pendingBranch (menunggu Admin Cabang), $perBranch (tiap baris: branch_name, income, expense) --}}
 @php
     $user = $user ?? auth()->user();
     $rp   = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.');
@@ -33,56 +31,81 @@
 
 <div class="d-head">
     <div>
-        <h1>Dashboard</h1>
-        <div class="d-meta">{{ $tanggal }} &middot; Semua cabang &middot; hanya transaksi yang sudah disetujui</div>
+        <h1>Ringkasan Konsolidasi</h1>
+        <div class="d-meta">{{ $tanggal }} &middot; {{ count($branches) }} cabang &middot; hanya transaksi disetujui</div>
     </div>
-</div>
-
-<div class="d-kpis">
-    <div class="d-kpi">
-        <div class="d-kh"><span class="d-ic t-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg></span><span class="d-tag">{{ count($branches) }} cabang</span></div>
-        <div class="l">Pemasukan</div><div class="v" data-count="{{ $inc }}" data-fmt="rp">{{ $rp($inc) }}</div><div class="n">Seluruh cabang</div>
-    </div>
-    <div class="d-kpi">
-        <div class="d-kh"><span class="d-ic t-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V8M7 13l5-5 5 5M5 4h14"/></svg></span><span class="d-tag">{{ $ratioAll }}% dari pemasukan</span></div>
-        <div class="l">Pengeluaran</div><div class="v" data-count="{{ $exp }}" data-fmt="rp">{{ $rp($exp) }}</div><div class="n">Seluruh cabang</div>
-    </div>
-    <div class="d-kpi hero {{ $net >= 0 ? '' : 'bad' }}">
-        <div class="d-kh"><span class="d-ic t-net"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 7-8M14 7h6v6"/></svg></span><span class="d-tag">{{ $net >= 0 ? 'Surplus' : 'Defisit' }}</span></div>
-        <div class="l">Saldo</div><div class="v {{ $net >= 0 ? 'pos' : 'neg' }}" data-count="{{ $net }}" data-fmt="rp">{{ $rp($net) }}</div><div class="n">Pemasukan dikurangi pengeluaran</div>
-    </div>
-    <div class="d-kpi">
-        <div class="d-kh"><span class="d-ic t-pend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="d-tag {{ $pend > 0 ? 'warn' : '' }}">{{ $pend > 0 ? 'Perlu tindakan' : 'Antrean kosong' }}</span></div>
-        <div class="l">Menunggu persetujuan</div><div class="v" data-count="{{ $pend }}" data-fmt="int">{{ $pend }}</div>
-        <div class="n">@if ($pend > 0)<a href="{{ route('approvals.index') }}">Tinjau sekarang</a>@else Tidak ada yang perlu Anda putuskan @endif</div>
-        @if ($pendBr > 0)<div class="n">{{ $pendBr }} lainnya menunggu Admin Cabang</div>@endif
-    </div>
-</div>
-
-<div class="d-quick">
-    <span>Aksi cepat</span>
     <div class="d-actions">
-        <a class="d-btn" href="{{ route('reports.index') }}">Laporan</a>
-        <a class="d-btn" href="{{ route('approvals.index') }}">Persetujuan @if ($pend > 0)<span class="n">{{ $pend }}</span>@endif</a>
-        <a class="d-btn" href="{{ route('branch-admins.index') }}">Admin Cabang</a>
+        <a class="d-btn" href="{{ route('reports.index') }}">Laporan bulanan</a>
+        <a class="d-btn" href="{{ route('branch-admins.index') }}">Admin cabang</a>
         <a class="d-btn pri" href="{{ route('branches.create') }}">Tambah cabang</a>
     </div>
+</div>
+
+<div class="d-band">
+    <section class="d-ledger" aria-label="Posisi kas konsolidasi">
+        <div class="d-focal {{ $net >= 0 ? '' : 'bad' }}">
+            <div class="l">Saldo konsolidasi</div>
+            <div class="v">{{ $rp($net) }}</div>
+            <div class="n">
+                <span class="d-tag">{{ $net >= 0 ? 'Surplus' : 'Defisit' }}</span>
+                <span>Pengeluaran {{ $ratioAll }}% dari pemasukan</span>
+            </div>
+        </div>
+        <div class="d-subgrid">
+            <div class="d-cell">
+                <div class="l">Total pemasukan</div>
+                <div class="v">{{ $rp($inc) }}</div>
+                <div class="n">Seluruh cabang disetujui</div>
+            </div>
+            <div class="d-cell">
+                <div class="l">Total pengeluaran</div>
+                <div class="v">{{ $rp($exp) }}</div>
+                <div class="n">Seluruh cabang disetujui</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="d-queue {{ $pend > 0 ? 'has-items' : '' }}" aria-label="Antrean persetujuan pusat">
+        <div class="d-queue-top">
+            <div>
+                <div class="l">Menunggu persetujuan pusat</div>
+                <div class="v">{{ $pend }}</div>
+                <div class="n">
+                    @if ($pend > 0)
+                        Transaksi di atas batas cabang menunggu keputusan Anda.
+                    @else
+                        Antrean keputusan pusat sedang kosong.
+                    @endif
+                    @if ($pendBr > 0)
+                        {{ $pendBr }} lainnya masih di antrean Admin Cabang.
+                    @endif
+                </div>
+            </div>
+            <span class="d-tag {{ $pend > 0 ? 'warn' : 'ok' }}">{{ $pend > 0 ? 'Perlu tindakan' : 'Terkendali' }}</span>
+        </div>
+        <div class="d-queue-act">
+            <a class="d-btn {{ $pend > 0 ? 'pri' : '' }}" href="{{ route('approvals.index') }}">
+                {{ $pend > 0 ? 'Tinjau persetujuan' : 'Buka daftar persetujuan' }}
+                @if ($pend > 0)<span class="n">{{ $pend }}</span>@endif
+            </a>
+        </div>
+    </section>
 </div>
 
 @if (count($branches))
     <div class="d-grid">
         <section class="d-panel">
-            <div class="d-ph"><h2>Pemasukan dan pengeluaran per cabang</h2><span>Disetujui saja</span></div>
+            <div class="d-ph"><h2>Cabang mana yang surplus dan mana yang tertekan?</h2><span>Pemasukan vs pengeluaran disetujui</span></div>
             <div class="d-pb">@include('dashboard-bars', ['rows' => $rows])</div>
         </section>
 
         <div class="d-stack">
             <section class="d-panel">
-                <div class="d-ph"><h2>Porsi pemasukan</h2><span>Dari total seluruh cabang</span></div>
+                <div class="d-ph"><h2>Porsi pemasukan per cabang</h2><span>Dari total seluruh cabang</span></div>
                 <div class="d-pb">
                     @foreach ($branches as $b)
                         <div class="d-share">
-                            <div class="top"><span title="{{ $b['name'] }}">{{ $b['name'] }}</span><span>{{ round($b['income'] / max(1, $totInc) * 100) }}%</span></div>
+                            <div class="top"><span title="{{ $b['name'] }}">{{ $b['name'] }}</span><span>{{ $jt($b['income']) }} &middot; {{ round($b['income'] / max(1, $totInc) * 100) }}%</span></div>
                             <span class="d-bar"><i style="width:{{ round($b['income'] / $maxInc * 100) }}%"></i></span>
                         </div>
                     @endforeach
@@ -90,29 +113,36 @@
             </section>
 
             <section class="d-panel">
-                <div class="d-ph"><h2>Temuan</h2><span>Dihitung dari angka di sini</span></div>
+                <div class="d-ph"><h2>Catatan konsolidasi</h2><span>Dihitung langsung dari data cabang</span></div>
                 <ul class="d-list">
                     @if ($topBranch)<li><b>Pemasukan terbesar: {{ $topBranch['name'] }}</b><small>{{ round($topBranch['income'] / max(1, $totInc) * 100) }}% dari total pemasukan seluruh cabang.</small></li>@endif
-                    <li><b>Pengeluaran memakai {{ $ratioAll }}% dari pemasukan</b><small>Seluruh cabang, transaksi disetujui.</small></li>
-                    <li><b>{{ count($deficit) ? 'Cabang defisit: ' . implode(', ', $deficit) : 'Tidak ada cabang defisit' }}</b><small>{{ count($deficit) ? 'Pengeluaran melebihi pemasukan. Perlu ditinjau.' : 'Semua cabang pemasukannya melebihi pengeluaran.' }}</small></li>
+                    <li><b>Rasio pengeluaran: {{ $ratioAll }}%</b><small>Perbandingan total pengeluaran terhadap pemasukan disetujui.</small></li>
+                    <li><b>{{ count($deficit) ? 'Cabang defisit: ' . implode(', ', $deficit) : 'Tidak ada cabang defisit' }}</b><small>{{ count($deficit) ? 'Pengeluaran melebihi pemasukan dan perlu ditinjau.' : 'Semua cabang mencatatkan saldo positif atau seimbang.' }}</small></li>
                 </ul>
             </section>
         </div>
     </div>
 
     <section class="d-panel">
-        <div class="d-ph"><h2>Daftar cabang</h2><span>Konsolidasi, transaksi disetujui</span></div>
+        <div class="d-ph"><h2>Rincian per cabang</h2><span>Konsolidasi transaksi disetujui</span></div>
         <div class="scroll">
+            @php
+                $tableRows = isset($perBranchTable) ? $perBranchTable : null;
+                $offset = $tableRows ? max(0, ($tableRows->firstItem() ?? 1) - 1) : 0;
+                $displayBranches = $tableRows
+                    ? collect($tableRows->items())->map(fn ($r) => ['name' => data_get($r, 'branch_name'), 'income' => (float) data_get($r, 'income'), 'expense' => (float) data_get($r, 'expense')])->all()
+                    : $branches;
+            @endphp
             <table class="d-t">
                 <thead><tr><th scope="col">Cabang</th><th scope="col" class="r">Pemasukan</th><th scope="col" class="r">Pengeluaran</th><th scope="col" class="r">Saldo</th><th scope="col">Status</th></tr></thead>
                 <tbody>
-                @foreach ($branches as $i => $b)
+                @foreach ($displayBranches as $i => $b)
                     @php
                         $bNet = $b['income'] - $b['expense'];
                         $none = $b['income'] == 0 && $b['expense'] == 0;
                     @endphp
                     <tr>
-                        <td style="white-space:nowrap"><span class="d-no">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>{{ $b['name'] }}</td>
+                        <td style="white-space:nowrap"><span class="d-no">{{ str_pad($offset + $i + 1, 2, '0', STR_PAD_LEFT) }}</span>{{ $b['name'] }}</td>
                         <td class="r">{{ $rp($b['income']) }}</td>
                         <td class="r">{{ $rp($b['expense']) }}</td>
                         <td class="r {{ $bNet >= 0 ? 'pos' : 'neg' }}">{{ $rp($bNet) }}</td>
@@ -121,11 +151,20 @@
                 @endforeach
                 </tbody>
                 <tfoot>
-                    <tr><th scope="row">Total</th><td class="r">{{ $rp($totInc) }}</td><td class="r">{{ $rp($totExp) }}</td><td class="r {{ ($totInc - $totExp) >= 0 ? 'pos' : 'neg' }}">{{ $rp($totInc - $totExp) }}</td><td></td></tr>
+                    <tr><th scope="row">Total semua cabang</th><td class="r">{{ $rp($totInc) }}</td><td class="r">{{ $rp($totExp) }}</td><td class="r {{ ($totInc - $totExp) >= 0 ? 'pos' : 'neg' }}">{{ $rp($totInc - $totExp) }}</td><td></td></tr>
                 </tfoot>
             </table>
         </div>
+        @if ($tableRows)
+            @include('partials.pagination', ['paginator' => $tableRows])
+        @endif
     </section>
 @else
-    <section class="d-panel"><div class="d-empty">Belum ada data cabang yang bisa ditampilkan.</div></section>
+    <section class="d-panel">
+        <div class="empty-state">
+            <b>Belum ada cabang terdaftar</b>
+            <p>Tambahkan cabang pertama agar staf dan admin cabang dapat mulai mencatat transaksi.</p>
+            <a class="btn" href="{{ route('branches.create') }}">Tambah cabang</a>
+        </div>
+    </section>
 @endif

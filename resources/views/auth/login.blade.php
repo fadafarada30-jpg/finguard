@@ -16,7 +16,6 @@
     <main class="pane">
         <form class="lg {{ $errors->any() ? 'shake' : '' }}" method="POST" action="{{ route('login.attempt') }}" id="login-form" novalidate>
             @csrf
-            <p class="eyebrow">Selamat datang</p>
             <h1>Masuk ke akun Anda</h1>
             <p class="sub">Masukkan email dan kata sandi akun Anda.</p>
 
@@ -40,7 +39,7 @@
             </div>
             <div class="row-end"><a class="link" href="{{ route('password.request') }}">Lupa kata sandi?</a></div>
 
-            <button class="go" type="submit" id="login-btn"><span id="login-label">Masuk</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button class="go" type="submit" id="login-btn"><span id="login-label">Masuk</span></button>
             <p class="help">Akun dibuat oleh admin. Belum punya akun? Minta ke admin Anda.</p>
         </form>
     </main>
