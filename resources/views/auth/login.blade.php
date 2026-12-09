@@ -17,7 +17,6 @@
         <form class="lg {{ $errors->any() ? 'shake' : '' }}" method="POST" action="{{ route('login.attempt') }}" id="login-form" novalidate>
             @csrf
             <h1>Masuk ke akun Anda</h1>
-            <p class="sub">Masukkan email dan kata sandi akun Anda.</p>
 
             @if (session('status'))
                 <div class="alert ok" role="status">{{ session('status') }}</div>
@@ -40,7 +39,7 @@
             <div class="row-end"><a class="link" href="{{ route('password.request') }}">Lupa kata sandi?</a></div>
 
             <button class="go" type="submit" id="login-btn"><span id="login-label">Masuk</span></button>
-            <p class="help">Akun dibuat oleh admin. Belum punya akun? Minta ke admin Anda.</p>
+            <p class="help">Belum punya akun? Hubungi admin.</p>
         </form>
     </main>
 </div>
